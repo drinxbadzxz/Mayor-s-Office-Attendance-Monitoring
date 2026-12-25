@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payroll Monitoring System</title>
+    <style>
+        :root {
+            --primary: #1e40af;
+            --primary-hover: #1d4ed8;
+            --bg-color: #f3f4f6;
+            --card-bg: #ffffff;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --border-color: #d1d5db;
+            --danger: #dc2626;
+            --success: #16a34a;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: var(--primary);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        header h1 {
+            font-size: 1.5rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .card h2 {
+            font-size: 1.15rem;
+            margin-bottom: 15px;
+            color: var(--primary);
+            border-bottom: 2px solid #e5e7eb;
+            padding-bottom: 8px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 15px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: var(--text-main);
+        }
+
+        input, select, textarea {
+            padding: 8px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            border-color: var(--primary);
+        }
+
+        .btn-group {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            padding: 10px 18px;
+            border: none;
+            border-radius: 5px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-hover);
+        }
+
+        .btn-secondary {
+            background: #6b7280;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #4b5563;
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #15803d;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+            padding: 5px 10px;
+            font-size: 0.8rem;
+        }
+
+        .btn-edit {
+            background: #d97706;
+            color: white;
+            padding: 5px 10px;
+            font-size: 0.8rem;
+        }
+
+        .table-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .search-box {
+            width: 300px;
+            max-width: 100%;
+        }
+
+        .table-responsive {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+
+        th, td {
+            padding: 10px 12px;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+            white-space: nowrap;
+        }
+
+        th {
+            background-color: #f8fafc;
+            font-weight: 700;
+            color: var(--text-main);
+            position: sticky;
+            top: 0;
+        }
+
+        tr:hover {
+            background-color: #f1f5f9;
+        }
+
+        .badge {
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .badge-finance { background: #dbeafe; color: #1e40af; }
+        .badge-accounting { background: #fef3c7; color: #92400e; }
+        .badge-budget { background: #dcfce7; color: #166534; }
+
+        .amount-col {
+            text-align: right;
+            font-family: monospace;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>📋 Payroll Monitoring System</h1>
+        <button class="btn-success" onclick="exportToCSV()">⬇ Export to Excel (CSV)</button>
+    </header>
+
+    <!-- Input Form -->
+    <div class="card">
+        <h2 id="formTitle">Add New Payroll Record</h2>
+        <form id="payrollForm">
+            <input type="hidden" id="editIndex" value="-1">
+            
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="dateReceived">Date Received *</label>
+                    <input type="date" id="dateReceived" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="dateRelease">Date Release</label>
+                    <input type="date" id="dateRelease">
+                </div>
+
+                <div class="form-group">
+                    <label for="docType1">Document Type *</label>
+                    <select id="docType1" required>
+                        <option value="">-- Select Document Type --</option>
+			<option value="DTR Multiple Months">DTR Multiple Months</option>
+			<option value="DTR Whole Month">DTR Whole Month</option>
+			<option value="DTR 1st half">DTR 1st half</option>
+			<option value="DTR 2nd half">DTR 2nd half</option>
+                        <option value="OBR">OBR</option>
+			<option value="DV">DV</option>
+			<option value="Salary Payroll">Salary Payroll</option>
+                        <option value="Per Diem">Per Diem</option>
+                        <option value="Overtime Payroll">Overtime Payroll</option>
+                        <option value="Honorarium">Honorarium</option>
+			<option value="Honorarium">Honorarium</option>
+                        <option value="Terminal Leave Benefits">Terminal Leave Benefits</option>
+                        <option value="Mid-Year / Year-End Bonus">Mid-Year / Year-End Bonus</option>
+                        <option value="Other Allowances">Other Allowances</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="payrollName">Name / Et. Al. *</label>
+                    <input type="text" id="payrollName" placeholder="e.g., Juan Dela Cruz, et. al." required>
+                </div>
+
+                <div class="form-group">
+                    <label for="office">Office *</label>
+                    <select id="office" required>
+                        <option value="">-- Select Office --</option>
+                        <option value="Office of the Mayor">CMO</option>
+			<option value="Office of the Mayor">CMO INTERNAL</option>
+                        <option value="Office of the Vice Mayor">OVM</option>
+                        <option value="Sangguniang Panlungsod / Bayan">SP</option>
+                        <option value="Human Resource Management Office">HRMO</option>
+                        <option value="City/Municipal Budget Office">CBO</option>
+                        <option value="City/Municipal Accounting Office">City Accounting</option>
+                        <option value="City/Municipal Treasurer's Office">CFD</option>
+                        <option value="Engineering Office">CEO</option>
+                        <option value="Health Office">CHO</option>
+                        <option value="Social Welfare & Development">CSWD</option>
+                        <option value="General Services Office">CGSO</option>
+			<option value="City assesor">City Assesor</option>
+			<option value="CMISID">CMISID</option>
+			<option value="CLENRO">CLENRO</option>
+			<option value="OYDO">OYDO</option>
+			<option value="CEDO">CEDO</option>
+			<option value="CID">CID</option>
+			<option value="CCR">CCR</option>
+			<option value="City Planing">City Planing</option>
+			<option value="Internal Audit">Internal Audit</option>
+			<option value="Special Project">Special Project</option>
+			<option value="RCB">RCB</option>
+			<option value="ADMIN">ADMIN</option>
+			<option value="CPLO">CPLO</option>
+			<option value="City Legal">City Legal</option>
+			<option value="Tourism">Tourism</option>
+			<option value="CIO">CIO</option>
+			<option value="CPSO">CPSO</option>
+			<option value="SPORTS">SPORTS</option>
+			<option value="CHUDD">CHUDD</option>
+			<option value="CDRRMO">CDRRMO</option>
+			<option value="CVO">CVO</option>
+			<option value="APO">APO</option>
+			<option value="RTC">RTC</option>
+			<option value="ROD">ROD</option>
+			<option value="JRBGH CARMEN">JRBGH CARMEN</option>
+			<option value="JRBGH LUMBIA">JRBGH LUMBIA</option>
+			<option value="JRBGH TABLON">JRBGH TABLON</option>
+			<option value="City College">City College</option>
+			<option value="BPLD">BPLD</option>
+			<option value="CEEBDA WESTBOUND">CEEBDA WESTBOUND</option>
+			<option value="CEEBDA COGON">CEEBDA COGON</option>
+			<option value="CEEBDA PUERTO">CEEBDA PUERTO</option>
+			<option value="DEPOT">DEPOT</option>
+			<option value="CSU">CSU</option>
+			<option value="PESO">PESO</option>
+			<option value="CAO">CAO</option>
+			<option value="OBO">OBO</option>
+			<option value="TIPC">TIPC</option>
+			<option value="PLEB">PLEB</option>
+			<option value="RTA">RTA</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="amount">Amount (₱) *</label>
+                    <input type="number" id="amount" step="0.01" placeholder="0.00" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="month">Month *</label>
+                    <select id="month" required>
+                        <option value="">-- Select Month --</option>
+                        <option value="January">January</option>
+                        <option value="February">February</option>
+                        <option value="March">March</option>
+                        <option value="April">April</option>
+                        <option value="May">May</option>
+                        <option value="June">June</option>
+                        <option value="July">July</option>
+                        <option value="August">August</option>
+                        <option value="September">September</option>
+                        <option value="October">October</option>
+                        <option value="November">November</option>
+                        <option value="December">December</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="salaryPeriod">Period of Salary *</label>
+                    <select id="salaryPeriod" required>
+                        <option value="">-- Select Period --</option>
+                        <option value="Whole Month">Whole Month</option>
+			<option value="Multiple Months">Multiple Months</option>
+                        <option value="First Half (1-15)">First Half (1-15)</option>
+                        <option value="Second Half (16-30/31)">Second Half (16-30/31)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="docSubType">Document Classification / Category *</label>
+                    <select id="docSubType" required>
+                        <option value="">-- Select Classification --</option>
+                        <option value="Salary Payroll">Salary Payroll</option>
+                        <option value="Disbursement Voucher (DV)">Disbursement Voucher (DV)</option>
+                        <option value="Obligation Request (OBR)">Obligation Request (OBR)</option>
+                        <option value="Philhealth Sharing">Philhealth Sharing</option>
+                        <option value="Returned">Returned</option>
+			<option value="Other">Other</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="signatory">For Signatory *</label>
+                    <select id="signatory" required>
+                        <option value="">-- Select Signatory --</option>
+			<option value="Xsyclyn Faith B. Lumbatan">Xsyclyn Faith B. Lumbatan</option>
+                        <option value="Mark Keneth Jalapadan">Mark Keneth Jalapadan</option>
+                        <option value="Jade Adeser">Jade Adeser</option>
+			<option value="Payroll Officer - Aldrin">Payroll Officer - Aldrin</option>
+			<option value="Asst. Payroll Officer - Rodel">Asst. Payroll Officer - Rodel</option>
+			<option value="Asst. Payroll Officer - Ebru">Asst. Payroll Officer - Ebru</option>
+			<option value="CDRRMO for OBR">CDRRMO for OBR</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="forwardedTo">Documents Forwarded To *</label>
+                    <select id="forwardedTo" required>
+                        <option value="">-- Select Receiving Office --</option>
+                        <option value="Finance">Finance</option>
+                        <option value="Accounting">Accounting</option>
+                        <option value="Budget">Budget</option>
+			<option value="Xsyclyn Faith B. Lumbatan">Xsyclyn Faith B. Lumbatan</option>
+			<option value="Marky's Signature">Marky's Signature</option>
+			<option value="Jade's Signature">Jade's Signature</option>
+			<option value="Payroll Officer - Aldrin">Payroll Officer - Aldrin</option>
+			<option value="Asst. Payroll Officer - Rodel">Asst. Payroll Officer - Rodel</option>
+			<option value="Asst. Payroll Officer - Ebru">Asst. Payroll Officer - Ebru</option>
+			<option value="CDRRMO FOR OBR">CDRRMO FOR OBR</option>
+                    </select>
+                </div>
+
+                <div class="form-group full-width">
+                    <label for="remarks">Remarks</label>
+                    <input type="text" id="remarks" placeholder="Enter notes, tracking details, or status...">
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button type="submit" class="btn-primary" id="submitBtn">Save Record</button>
+                <button type="button" class="btn-secondary" onclick="resetForm()">Clear Form</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Monitoring Table -->
+    <div class="card">
+        <div class="table-controls">
+            <h2>Payroll Records Log</h2>
+            <input type="text" id="searchInput" class="search-box" placeholder="🔍 Search name, office, signatory, remarks..." onkeyup="renderTable()">
+        </div>
+
+        <div class="table-responsive">
+            <table id="payrollTable">
+                <thead>
+                    <tr>
+                        <th>Date Received</th>
+                        <th>Date Release</th>
+                        <th>Doc Type</th>
+                        <th>Name / Et. Al.</th>
+                        <th>Office</th>
+                        <th class="amount-col">Amount</th>
+                        <th>Month</th>
+                        <th>Period</th>
+                        <th>Classification</th>
+                        <th>Signatory</th>
+                        <th>Forwarded To</th>
+                        <th>Remarks</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <!-- Rows populated via JavaScript -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    let payrollRecords = JSON.parse(localStorage.getItem('payrollRecords')) || [];
+
+    const form = document.getElementById('payrollForm');
+    const tableBody = document.getElementById('tableBody');
+
+    // Format Currency (PHP)
+    function formatCurrency(num) {
+        return '₱ ' + parseFloat(num).toLocaleString('en-PH', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+    }
+
+    // Save or Update Record
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const record = {
+            dateReceived: document.getElementById('dateReceived').value,
+            dateRelease: document.getElementById('dateRelease').value || 'Pending',
+            docType1: document.getElementById('docType1').value,
+            payrollName: document.getElementById('payrollName').value,
+            office: document.getElementById('office').value,
+            amount: document.getElementById('amount').value,
+            month: document.getElementById('month').value,
+            salaryPeriod: document.getElementById('salaryPeriod').value,
+            docSubType: document.getElementById('docSubType').value,
+            signatory: document.getElementById('signatory').value,
+            forwardedTo: document.getElementById('forwardedTo').value,
+            remarks: document.getElementById('remarks').value
+        };
+
+        const editIndex = parseInt(document.getElementById('editIndex').value);
+
+        if (editIndex === -1) {
+            payrollRecords.unshift(record); // Add newest on top
+        } else {
+            payrollRecords[editIndex] = record;
+        }
+
+        localStorage.setItem('payrollRecords', JSON.stringify(payrollRecords));
+        resetForm();
+        renderTable();
+    });
+
+    // Render Table with Search Filter
+    function renderTable() {
+        const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+        tableBody.innerHTML = '';
+
+        payrollRecords.forEach((rec, index) => {
+            const rowString = Object.values(rec).join(' ').toLowerCase();
+            if (!rowString.includes(searchTerm)) return;
+
+            let badgeClass = 'badge-finance';
+            if (rec.forwardedTo === 'Accounting') badgeClass = 'badge-accounting';
+            if (rec.forwardedTo === 'Budget') badgeClass = 'badge-budget';
+
+            const row = `
+                <tr>
+                    <td>${rec.dateReceived}</td>
+                    <td>${rec.dateRelease}</td>
+                    <td>${rec.docType1}</td>
+                    <td><strong>${rec.payrollName}</strong></td>
+                    <td>${rec.office}</td>
+                    <td class="amount-col">${formatCurrency(rec.amount)}</td>
+                    <td>${rec.month}</td>
+                    <td>${rec.salaryPeriod}</td>
+                    <td>${rec.docSubType}</td>
+                    <td>${rec.signatory}</td>
+                    <td><span class="badge ${badgeClass}">${rec.forwardedTo}</span></td>
+                    <td>${rec.remarks || '-'}</td>
+                    <td>
+                        <button class="btn-edit" onclick="editRecord(${index})">Edit</button>
+                        <button class="btn-danger" onclick="deleteRecord(${index})">Delete</button>
+                    </td>
+                </tr>
+            `;
+            tableBody.innerHTML += row;
+        });
+    }
+
+    // Edit Record
+    function editRecord(index) {
+        const rec = payrollRecords[index];
+        document.getElementById('editIndex').value = index;
+        document.getElementById('dateReceived').value = rec.dateReceived;
+        document.getElementById('dateRelease').value = rec.dateRelease === 'Pending' ? '' : rec.dateRelease;
+        document.getElementById('docType1').value = rec.docType1;
+        document.getElementById('payrollName').value = rec.payrollName;
+        document.getElementById('office').value = rec.office;
+        document.getElementById('amount').value = rec.amount;
+        document.getElementById('month').value = rec.month;
+        document.getElementById('salaryPeriod').value = rec.salaryPeriod;
+        document.getElementById('docSubType').value = rec.docSubType;
+        document.getElementById('signatory').value = rec.signatory;
+        document.getElementById('forwardedTo').value = rec.forwardedTo;
+        document.getElementById('remarks').value = rec.remarks;
+
+        document.getElementById('formTitle').innerText = 'Edit Payroll Record';
+        document.getElementById('submitBtn').innerText = 'Update Record';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Delete Record
+    function deleteRecord(index) {
+        if (confirm('Are you sure you want to delete this payroll record?')) {
+            payrollRecords.splice(index, 1);
+            localStorage.setItem('payrollRecords', JSON.stringify(payrollRecords));
+            renderTable();
+        }
+    }
+
+    // Reset Form
+    function resetForm() {
+        form.reset();
+        document.getElementById('editIndex').value = '-1';
+        document.getElementById('formTitle').innerText = 'Add New Payroll Record';
+        document.getElementById('submitBtn').innerText = 'Save Record';
+    }
+
+    // Export to CSV
+    function exportToCSV() {
+        if (payrollRecords.length === 0) {
+            alert('No records to export.');
+            return;
+        }
+
+        const headers = [
+            'Date Received', 'Date Release', 'Document Type', 'Name / Et. Al.',
+            'Office', 'Amount', 'Month', 'Period of Salary',
+            'Document Classification', 'Signatory', 'Forwarded To', 'Remarks'
+        ];
+
+        const csvRows = [headers.join(',')];
+
+        payrollRecords.forEach(rec => {
+            const values = [
+                rec.dateReceived,
+                rec.dateRelease,
+                `"${rec.docType1}"`,
+                `"${rec.payrollName}"`,
+                `"${rec.office}"`,
+                rec.amount,
+                rec.month,
+                `"${rec.salaryPeriod}"`,
+                `"${rec.docSubType}"`,
+                `"${rec.signatory}"`,
+                `"${rec.forwardedTo}"`,
+                `"${rec.remarks.replace(/"/g, '""')}"`
+            ];
+            csvRows.push(values.join(','));
+        });
+
+        const blob = new Blob([csvRows.join('\n')], { type: 'text/csv' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.setAttribute('href', url);
+        a.setAttribute('download', `Payroll_Monitoring_${new Date().toISOString().slice(0,10)}.csv`);
+        a.click();
+    }
+
+    // Initial render
+    renderTable();
+</script>
+
+</body>
+</html>

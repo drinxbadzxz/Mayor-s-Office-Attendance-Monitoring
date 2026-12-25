@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>City Mayor's Office - Personnel Attendance & Leave Monitoring</title>
+    <style>
+        :root {
+            --primary: #1e3a8a;
+            --primary-light: #2563eb;
+            --secondary: #475569;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --border: #cbd5e1;
+            --text: #1e293b;
+            --danger: #dc2626;
+            --success: #16a34a;
+            --warning: #d97706;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+        }
+
+        /* Login Screen */
+        #login-overlay {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(135deg, #0f172a, #1e3a8a);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+
+        .login-box {
+            background: white;
+            padding: 2.5rem;
+            border-radius: 10px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            text-align: center;
+        }
+
+        .login-box h2 {
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .login-box p {
+            color: var(--secondary);
+            font-size: 0.9rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .login-box input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            margin-bottom: 1rem;
+            font-size: 1rem;
+        }
+
+        .login-error {
+            color: var(--danger);
+            font-size: 0.85rem;
+            margin-bottom: 1rem;
+            display: none;
+        }
+
+        /* Header */
+        header {
+            background-color: var(--primary);
+            color: white;
+            padding: 1.25rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        header h1 {
+            font-size: 1.4rem;
+            font-weight: 600;
+        }
+
+        header span {
+            font-size: 0.85rem;
+            opacity: 0.9;
+        }
+
+        .btn-logout {
+            background: rgba(255,255,255,0.15);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.3);
+            padding: 0.4rem 0.9rem;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+
+        .btn-logout:hover {
+            background: rgba(255,255,255,0.25);
+        }
+
+        /* Navigation Tabs */
+        nav {
+            background: white;
+            padding: 0 2rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            gap: 0.5rem;
+            overflow-x: auto;
+        }
+
+        .tab-btn {
+            padding: 1rem 1.25rem;
+            border: none;
+            background: none;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--secondary);
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            white-space: nowrap;
+        }
+
+        .tab-btn:hover {
+            color: var(--primary);
+        }
+
+        .tab-btn.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        /* Main Container */
+        .container {
+            max-width: 1250px;
+            margin: 1.5rem auto;
+            padding: 0 1rem;
+        }
+
+        .window-section {
+            display: none;
+        }
+
+        .window-section.active {
+            display: block;
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 8px;
+            padding: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            margin-bottom: 1.5rem;
+            border: 1px solid #e2e8f0;
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Forms & Inputs */
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 0.35rem;
+            color: var(--secondary);
+        }
+
+        input, select {
+            padding: 0.6rem 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.95rem;
+            background: white;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary-light);
+            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+        }
+
+        .btn {
+            padding: 0.65rem 1.25rem;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-light);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+            font-size: 0.85rem;
+            padding: 0.45rem 0.9rem;
+        }
+
+        .btn-danger {
+            background: #fee2e2;
+            color: var(--danger);
+            padding: 0.3rem 0.6rem;
+            font-size: 0.8rem;
+        }
+
+        .btn-danger:hover {
+            background: var(--danger);
+            color: white;
+        }
+
+        /* Filter Bar */
+        .filter-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+            background: #f8fafc;
+            padding: 0.85rem;
+            border-radius: 6px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .filter-bar input, .filter-bar select {
+            flex: 1;
+            min-width: 180px;
+        }
+
+        /* Tables */
+        .table-responsive {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        th, td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        th {
+            background: #f8fafc;
+            font-weight: 600;
+            color: var(--secondary);
+        }
+
+        tr:hover {
+            background: #f8fafc;
+        }
+
+        .badge {
+            padding: 0.25rem 0.55rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            display: inline-block;
+        }
+
+        .badge-leave { background: #dbeafe; color: #1e40af; }
+        .badge-absent { background: #fee2e2; color: #991b1b; }
+        .badge-cto { background: #dcfce7; color: #166534; }
+        .badge-late { background: #fef3c7; color: #92400e; }
+
+        /* Division Cards */
+        .division-group {
+            margin-bottom: 1.5rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .division-header {
+            background: #eff6ff;
+            color: var(--primary);
+            padding: 0.75rem 1rem;
+            font-weight: 700;
+            border-bottom: 1px solid #dbeafe;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .empty-msg {
+            text-align: center;
+            padding: 2rem;
+            color: var(--secondary);
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- PASSWORD LOGIN OVERLAY -->
+    <div id="login-overlay">
+        <div class="login-box">
+            <h2>City Mayor's Office</h2>
+            <p>Personnel Attendance & Leave Monitoring System</p>
+            <input type="password" id="login-password" placeholder="Enter System Password" onkeypress="if(event.key==='Enter') checkPassword()">
+            <div class="login-error" id="login-error">Incorrect password. Please try again.</div>
+            <button class="btn btn-primary" style="width: 100%;" onclick="checkPassword()">Unlock System</button>
+        </div>
+    </div>
+
+    <!-- MAIN APPLICATION -->
+    <div id="app-content" style="display: none;">
+        <header>
+            <div>
+                <h1>City Mayor's Office</h1>
+                <span>Personnel Attendance, Leaves, CTO & Tardiness Monitoring</span>
+            </div>
+            <button class="btn-logout" onclick="logout()">Lock / Logout</button>
+        </header>
+
+        <!-- NAVIGATION WINDOWS -->
+        <nav>
+            <button class="tab-btn active" onclick="switchWindow('logs-window', this)">Attendance Entries & Logs</button>
+            <button class="tab-btn" onclick="switchWindow('summary-window', this)">1. Employee Summary</button>
+            <button class="tab-btn" onclick="switchWindow('division-window', this)">2. Employee by Division & Section</button>
+            <button class="tab-btn" onclick="switchWindow('manage-window', this)">3. Manage Employees</button>
+        </nav>
+
+        <div class="container">
+
+            <!-- MAIN TAB: ATTENDANCE ENTRY & LOGS -->
+            <div id="logs-window" class="window-section active">
+                <div class="card">
+                    <div class="card-title">New Attendance / Leave Log Entry</div>
+                    <form id="log-form" onsubmit="saveLogEntry(event)">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Date *</label>
+                                <input type="date" id="log-date" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Employee Name *</label>
+                                <select id="log-employee" required>
+                                    <option value="">-- Select Employee --</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Attendance / Leave Type *</label>
+                                <select id="log-type" required>
+                                    <option value="">-- Select Type --</option>
+                                    <optgroup label="Leaves">
+                                        <option value="Leave - Whole Day">Leave - Whole Day</option>
+                                        <option value="Leave - For Days">Leave - For Days</option>
+                                        <option value="Leave - For Months">Leave - For Months</option>
+                                        <option value="Leave - AM">Leave - AM (Half Day)</option>
+                                        <option value="Leave - PM">Leave - PM (Half Day)</option>
+                                    </optgroup>
+                                    <optgroup label="Other Attendance Logs">
+                                        <option value="Absent">Absent (Whole Day un-excuse)</option>
+					<option value="Absent">Absent (Whole Day excuse)</option>
+					<option value="Absent">Absent (AM un-excuse)</option>
+					<option value="Absent">Absent (AM excuse)</option>
+					<option value="Absent">Absent (PM un-excuse)</option>
+					<option value="Absent">Absent (PM excuse)</option>
+                                        <option value="Compensatory Time Off (CTO)">Compensatory Time Off - Whole Day (CTO)</option>
+					<option value="Compensatory Time Off (CTO)">Compensatory Time Off - AM (CTO)</option>
+					<option value="Compensatory Time Off (CTO)">Compensatory Time Off - PM (CTO)</option>
+                                        <option value="Tardiness / Late">Tardiness / Late</option>
+                                    </optgroup>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Remarks (Kind of Leave Applied / Duration / Details) *</label>
+                                <input type="text" id="log-remarks" placeholder="e.g., Vacation Leave, Sick Leave, 3 days, 15 mins late..." required>
+                            </div>
+                        </div>
+                        <div style="margin-top: 1.25rem; text-align: right;">
+                            <button type="submit" class="btn btn-primary">Save Log Entry</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">
+                        <span>Attendance Logs</span>
+                        <button class="btn btn-success" onclick="exportLogsCSV()">Export Logs to CSV</button>
+                    </div>
+                    <div class="filter-bar">
+                        <input type="text" id="filter-log-search" placeholder="Search remarks, type, or name..." onkeyup="renderLogs()">
+                        <select id="filter-log-employee" onchange="renderLogs()">
+                            <option value="">All Employees</option>
+                        </select>
+                        <select id="filter-log-month" onchange="renderLogs()">
+                            <option value="">All Months</option>
+                            <option value="01">January</option>
+                            <option value="02">February</option>
+                            <option value="03">March</option>
+                            <option value="04">April</option>
+                            <option value="05">May</option>
+                            <option value="06">June</option>
+                            <option value="07">July</option>
+                            <option value="08">August</option>
+                            <option value="09">September</option>
+                            <option value="10">October</option>
+                            <option value="11">November</option>
+                            <option value="12">December</option>
+                        </select>
+                    </div>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Employee Name</th>
+                                    <th>Division / Section</th>
+                                    <th>Attendance / Leave Type</th>
+                                    <th>Remarks (Kind of Leave / Details)</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="logs-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- WINDOW 1: EMPLOYEE SUMMARY -->
+            <div id="summary-window" class="window-section">
+                <div class="card">
+                    <div class="card-title">
+                        <span>Employee Attendance Summary Report</span>
+                        <button class="btn btn-success" onclick="exportSummaryCSV()">Export Summary to CSV</button>
+                    </div>
+                    <div class="filter-bar">
+                        <input type="text" id="filter-summary-search" placeholder="Search employee name or division..." onkeyup="renderSummary()">
+                        <select id="filter-summary-month" onchange="renderSummary()">
+                            <option value="">All Months (Cumulative)</option>
+                            <option value="01">January</option>
+                            <option value="02">February</option>
+                            <option value="03">March</option>
+                            <option value="04">April</option>
+                            <option value="05">May</option>
+                            <option value="06">June</option>
+                            <option value="07">July</option>
+                            <option value="08">August</option>
+                            <option value="09">September</option>
+                            <option value="10">October</option>
+                            <option value="11">November</option>
+                            <option value="12">December</option>
+                        </select>
+                    </div>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Employee Name</th>
+                                    <th>Position</th>
+                                    <th>Division / Section</th>
+                                    <th>Leaves (Whole/Days/Mos)</th>
+                                    <th>Leaves (AM/PM)</th>
+                                    <th>Absences</th>
+                                    <th>CTO</th>
+                                    <th>Tardiness / Late</th>
+                                    <th>Total Logs</th>
+                                </tr>
+                            </thead>
+                            <tbody id="summary-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- WINDOW 2: EMPLOYEE BY DIVISION AND SECTION -->
+            <div id="division-window" class="window-section">
+                <div class="card">
+                    <div class="card-title">Employees by Division & Section</div>
+                    <div class="filter-bar">
+                        <input type="text" id="filter-division-search" placeholder="Search division, section, employee name, or position..." onkeyup="renderDivisions()">
+                    </div>
+                    <div id="division-list-container"></div>
+                </div>
+            </div>
+
+            <!-- WINDOW 3: MANAGE EMPLOYEES -->
+            <div id="manage-window" class="window-section">
+                <div class="card">
+                    <div class="card-title">Add New Employee</div>
+                    <form id="employee-form" onsubmit="addEmployee(event)">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Full Name *</label>
+                                <input type="text" id="emp-name" placeholder="e.g., Juan Dela Cruz" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Position / Designation *</label>
+                                <input type="text" id="emp-position" placeholder="e.g., Administrative Officer IV" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Division / Section *</label>
+                                <input type="text" id="emp-division" list="division-suggestions" placeholder="e.g., Administrative Division" required>
+                                <datalist id="division-suggestions">
+                                    <option value="ACTING SECRETARY TO THE CITY MAYOR">
+				    <option value="CHIEF OF STAFF">
+                                    <option value="ADMINISTRATIVE DIVISION">
+                                    <option value="ADMINISTRATIVE DIVISION/RECORDS SECTION">
+				    <option value="ADMINISTRATIVE DIVISION/PAYROLL SECTION">
+				    <option value="ADMINISTRATIVE DIVISION/APPOINTMENT SECTION">
+				    <option value="ADMINISTRATIVE DIVISION/BUDGET & PROCUREMENT SECTION">
+                                    <option value="HUMAN RESOURCE DIVISION">
+                                    <option value="SPECIAL PROJECTS DIVISION">
+                                    <option value="SOCIAL SERVICES DIVISION">
+			            <option value="MANAGEMENT SUPPORT DIVISION"> 
+				    <option value="MANAGEMENT SUPPORT DIVISION/GEN. MAINTENANCE & UTILITY SECTION">
+				    <option value="MANAGEMENT SUPPORT DIVISION/SECURITY SEVICES SECTION">
+				    <option value="MANAGEMENT SUPPORT DIVISION/LOGISTICAL SUPPORT SECTION">
+				    <option value="MANAGEMENT SUPPORT DIVISION/TRANSPORTATION SECTION">
+                                </datalist>
+                            </div>
+                        </div>
+                        <div style="margin-top: 1.25rem; text-align: right;">
+                            <button type="submit" class="btn btn-primary">Add Employee</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">Master Employee Directory</div>
+                    <div class="filter-bar">
+                        <input type="text" id="filter-manage-search" placeholder="Search by name, position, or division/section..." onkeyup="renderManageEmployees()">
+                    </div>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Employee Name</th>
+                                    <th>Position / Designation</th>
+                                    <th>Division / Section</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="manage-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // CONFIGURATION & PASSWORD
+        // ==========================================
+        const SYSTEM_PASSWORD = "cmo2026"; // Change your password here
+
+        // ==========================================
+        // DATA STORAGE INITIALIZATION
+        // ==========================================
+        let employees = JSON.parse(localStorage.getItem('cmo_employees')) || [
+            { id: 1, name: "Maria Clara Santos", position: "Executive Assistant III", division: "Office of the City Mayor - Executive Staff" },
+            { id: 2, name: "Jose Rizalino Reyes", position: "Administrative Officer IV", division: "Administrative Division" },
+            { id: 3, name: "Andres Bonifacio Cruz", position: "Administrative Aide VI", division: "Records & Correspondence Section" }
+        ];
+
+        let logs = JSON.parse(localStorage.getItem('cmo_logs')) || [];
+
+        // Set default date input to today
+        document.getElementById('log-date').valueAsDate = new Date();
+
+        // ==========================================
+        // AUTHENTICATION LOGIC
+        // ==========================================
+        function checkPassword() {
+            const input = document.getElementById('login-password').value;
+            const errorMsg = document.getElementById('login-error');
+            if (input === SYSTEM_PASSWORD) {
+                document.getElementById('login-overlay').style.display = 'none';
+                document.getElementById('app-content').style.display = 'block';
+                sessionStorage.setItem('cmo_authenticated', 'true');
+                refreshAllViews();
+            } else {
+                errorMsg.style.display = 'block';
+            }
+        }
+
+        function logout() {
+            sessionStorage.removeItem('cmo_authenticated');
+            document.getElementById('login-password').value = '';
+            document.getElementById('login-error').style.display = 'none';
+            document.getElementById('login-overlay').style.display = 'flex';
+            document.getElementById('app-content').style.display = 'none';
+        }
+
+        // Check if already unlocked in current tab session
+        if (sessionStorage.getItem('cmo_authenticated') === 'true') {
+            document.getElementById('login-overlay').style.display = 'none';
+            document.getElementById('app-content').style.display = 'block';
+            refreshAllViews();
+        }
+
+        // ==========================================
+        // NAVIGATION TABS
+        // ==========================================
+        function switchWindow(windowId, btn) {
+            document.querySelectorAll('.window-section').forEach(sec => sec.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(windowId).classList.add('active');
+            btn.classList.add('active');
+            refreshAllViews();
+        }
+
+        // ==========================================
+        // EMPLOYEE MANAGEMENT (WINDOW 3)
+        // ==========================================
+        function addEmployee(e) {
+            e.preventDefault();
+            const name = document.getElementById('emp-name').value.trim();
+            const position = document.getElementById('emp-position').value.trim();
+            const division = document.getElementById('emp-division').value.trim();
+
+            if (!name || !position || !division) return;
+
+            employees.push({
+                id: Date.now(),
+                name,
+                position,
+                division
+            });
+
+            saveData();
+            document.getElementById('employee-form').reset();
+            refreshAllViews();
+            alert("Employee added successfully!");
+        }
+
+        function deleteEmployee(id) {
+            if (confirm("Are you sure you want to remove this employee?")) {
+                employees = employees.filter(emp => emp.id !== id);
+                saveData();
+                refreshAllViews();
+            }
+        }
+
+        function renderManageEmployees() {
+            const search = document.getElementById('filter-manage-search').value.toLowerCase();
+            const tbody = document.getElementById('manage-table-body');
+            tbody.innerHTML = '';
+
+            const filtered = employees.filter(emp =>
+                emp.name.toLowerCase().includes(search) ||
+                emp.position.toLowerCase().includes(search) ||
+                emp.division.toLowerCase().includes(search)
+            );
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="empty-msg">No employees found.</td></tr>';
+                return;
+            }
+
+            filtered.sort((a, b) => a.name.localeCompare(b.name)).forEach(emp => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td><strong>${emp.name}</strong></td>
+                        <td>${emp.position}</td>
+                        <td>${emp.division}</td>
+                        <td><button class="btn btn-danger" onclick="deleteEmployee(${emp.id})">Delete</button></td>
+                    </tr>
+                `;
+            });
+        }
+
+        function populateEmployeeDropdowns() {
+            const logSelect = document.getElementById('log-employee');
+            const filterSelect = document.getElementById('filter-log-employee');
+            const currentFilter = filterSelect.value;
+
+            logSelect.innerHTML = '<option value="">-- Select Employee --</option>';
+            filterSelect.innerHTML = '<option value="">All Employees</option>';
+
+            const sorted = [...employees].sort((a, b) => a.name.localeCompare(b.name));
+            sorted.forEach(emp => {
+                logSelect.innerHTML += `<option value="${emp.id}">${emp.name} (${emp.division})</option>`;
+                filterSelect.innerHTML += `<option value="${emp.id}">${emp.name}</option>`;
+            });
+
+            filterSelect.value = currentFilter;
+        }
+
+        // ==========================================
+        // ATTENDANCE LOGS & ENTRIES
+        // ==========================================
+        function saveLogEntry(e) {
+            e.preventDefault();
+            const date = document.getElementById('log-date').value;
+            const empId = parseInt(document.getElementById('log-employee').value);
+            const type = document.getElementById('log-type').value;
+            const remarks = document.getElementById('log-remarks').value.trim();
+
+            const emp = employees.find(x => x.id === empId);
+            if (!emp) {
+                alert("Please select a valid employee.");
+                return;
+            }
+
+            logs.push({
+                id: Date.now(),
+                date,
+                empId: emp.id,
+                empName: emp.name,
+                division: emp.division,
+                type,
+                remarks
+            });
+
+            saveData();
+            document.getElementById('log-type').value = '';
+            document.getElementById('log-remarks').value = '';
+            refreshAllViews();
+        }
+
+        function deleteLog(id) {
+            if (confirm("Delete this attendance log entry?")) {
+                logs = logs.filter(l => l.id !== id);
+                saveData();
+                refreshAllViews();
+            }
+        }
+
+        function getBadgeClass(type) {
+            if (type.startsWith('Leave')) return 'badge-leave';
+            if (type === 'Absent') return 'badge-absent';
+            if (type.includes('CTO')) return 'badge-cto';
+            return 'badge-late';
+        }
+
+        function renderLogs() {
+            const search = document.getElementById('filter-log-search').value.toLowerCase();
+            const empFilter = document.getElementById('filter-log-employee').value;
+            const monthFilter = document.getElementById('filter-log-month').value;
+            const tbody = document.getElementById('logs-table-body');
+            tbody.innerHTML = '';
+
+            const filtered = logs.filter(log => {
+                const logMonth = log.date.split('-')[1];
+                const matchesSearch = log.empName.toLowerCase().includes(search) ||
+                                      log.type.toLowerCase().includes(search) ||
+                                      log.remarks.toLowerCase().includes(search) ||
+                                      log.division.toLowerCase().includes(search);
+                const matchesEmp = empFilter === "" || log.empId.toString() === empFilter;
+                const matchesMonth = monthFilter === "" || logMonth === monthFilter;
+                return matchesSearch && matchesEmp && matchesMonth;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="empty-msg">No attendance logs match your filters.</td></tr>';
+                return;
+            }
+
+            filtered.sort((a, b) => new Date(b.date) - new Date(a.date)).forEach(log => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${log.date}</td>
+                        <td><strong>${log.empName}</strong></td>
+                        <td>${log.division}</td>
+                        <td><span class="badge ${getBadgeClass(log.type)}">${log.type}</span></td>
+                        <td>${log.remarks}</td>
+                        <td><button class="btn btn-danger" onclick="deleteLog(${log.id})">Delete</button></td>
+                    </tr>
+                `;
+            });
+        }
+
+        // ==========================================
+        // WINDOW 1: EMPLOYEE SUMMARY
+        // ==========================================
+        function renderSummary() {
+            const search = document.getElementById('filter-summary-search').value.toLowerCase();
+            const monthFilter = document.getElementById('filter-summary-month').value;
+            const tbody = document.getElementById('summary-table-body');
+            tbody.innerHTML = '';
+
+            const filteredEmployees = employees.filter(emp =>
+                emp.name.toLowerCase().includes(search) ||
+                emp.division.toLowerCase().includes(search) ||
+                emp.position.toLowerCase().includes(search)
+            );
+
+            if (filteredEmployees.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="9" class="empty-msg">No employees found.</td></tr>';
+                return;
+            }
+
+            filteredEmployees.sort((a, b) => a.name.localeCompare(b.name)).forEach(emp => {
+                const empLogs = logs.filter(l => {
+                    const logMonth = l.date.split('-')[1];
+                    return l.empId === emp.id && (monthFilter === "" || logMonth === monthFilter);
+                });
+
+                const fullLeaves = empLogs.filter(l =>
+                    l.type === 'Leave - Whole Day' || l.type === 'Leave - For Days' || l.type === 'Leave - For Months'
+                ).length;
+
+                const halfLeaves = empLogs.filter(l =>
+                    l.type === 'Leave - AM' || l.type === 'Leave - PM'
+                ).length;
+
+                const absences = empLogs.filter(l => l.type === 'Absent').length;
+                const cto = empLogs.filter(l => l.type.includes('CTO')).length;
+                const late = empLogs.filter(l => l.type.includes('Tardiness')).length;
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td><strong>${emp.name}</strong></td>
+                        <td>${emp.position}</td>
+                        <td>${emp.division}</td>
+                        <td>${fullLeaves}</td>
+                        <td>${halfLeaves}</td>
+                        <td>${absences}</td>
+                        <td>${cto}</td>
+                        <td>${late}</td>
+                        <td><strong>${empLogs.length}</strong></td>
+                    </tr>
+                `;
+            });
+        }
+
+        // ==========================================
+        // WINDOW 2: EMPLOYEE BY DIVISION & SECTION
+        // ==========================================
+        function renderDivisions() {
+            const search = document.getElementById('filter-division-search').value.toLowerCase();
+            const container = document.getElementById('division-list-container');
+            container.innerHTML = '';
+
+            const filtered = employees.filter(emp =>
+                emp.division.toLowerCase().includes(search) ||
+                emp.name.toLowerCase().includes(search) ||
+                emp.position.toLowerCase().includes(search)
+            );
+
+            if (filtered.length === 0) {
+                container.innerHTML = '<div class="empty-msg">No divisions or employees match your search.</div>';
+                return;
+            }
+
+            // Group by division
+            const grouped = {};
+            filtered.forEach(emp => {
+                if (!grouped[emp.division]) grouped[emp.division] = [];
+                grouped[emp.division].push(emp);
+            });
+
+            Object.keys(grouped).sort().forEach(divName => {
+                const members = grouped[divName].sort((a, b) => a.name.localeCompare(b.name));
+                let rows = members.map(m => `
+                    <tr>
+                        <td><strong>${m.name}</strong></td>
+                        <td>${m.position}</td>
+                    </tr>
+                `).join('');
+
+                container.innerHTML += `
+                    <div class="division-group">
+                        <div class="division-header">
+                            <span>${divName}</span>
+                            <span>${members.length} Personnel</span>
+                        </div>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th style="width: 50%;">Employee Name</th>
+                                    <th>Position / Designation</th>
+                                </tr>
+                            </thead>
+                            <tbody>${rows}</tbody>
+                        </table>
+                    </div>
+                `;
+            });
+        }
+
+        // ==========================================
+        // UTILITIES & CSV EXPORT
+        // ==========================================
+        function saveData() {
+            localStorage.setItem('cmo_employees', JSON.stringify(employees));
+            localStorage.setItem('cmo_logs', JSON.stringify(logs));
+        }
+
+        function refreshAllViews() {
+            populateEmployeeDropdowns();
+            renderLogs();
+            renderSummary();
+            renderDivisions();
+            renderManageEmployees();
+        }
+
+        function exportLogsCSV() {
+            let csv = "Date,Employee Name,Division/Section,Attendance/Leave Type,Remarks\n";
+            logs.forEach(l => {
+                csv += `"${l.date}","${l.empName}","${l.division}","${l.type}","${l.remarks.replace(/"/g, '""')}"\n`;
+            });
+            downloadCSV(csv, "CMO_Attendance_Logs.csv");
+        }
+
+        function exportSummaryCSV() {
+            let csv = "Employee Name,Position,Division/Section,Leaves (Whole/Days/Mos),Leaves (AM/PM),Absences,CTO,Tardiness/Late,Total Logs\n";
+            const monthFilter = document.getElementById('filter-summary-month').value;
+            employees.forEach(emp => {
+                const empLogs = logs.filter(l => l.empId === emp.id && (monthFilter === "" || l.date.split('-')[1] === monthFilter));
+                const fullLeaves = empLogs.filter(l => ['Leave - Whole Day', 'Leave - For Days', 'Leave - For Months'].includes(l.type)).length;
+                const halfLeaves = empLogs.filter(l => ['Leave - AM', 'Leave - PM'].includes(l.type)).length;
+                const absences = empLogs.filter(l => l.type === 'Absent').length;
+                const cto = empLogs.filter(l => l.type.includes('CTO')).length;
+                const late = empLogs.filter(l => l.type.includes('Tardiness')).length;
+                csv += `"${emp.name}","${emp.position}","${emp.division}",${fullLeaves},${halfLeaves},${absences},${cto},${late},${empLogs.length}\n`;
+            });
+            downloadCSV(csv, "CMO_Attendance_Summary.csv");
+        }
+
+        function downloadCSV(csvContent, filename) {
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = filename;
+            link.click();
+        }
+    </script>
+</body>
+</html>
